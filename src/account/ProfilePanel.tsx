@@ -5,7 +5,7 @@ import { Button, Card, colors, styles as s, themedStyles, useTheme, useSharedShe
 import { call, useSession } from '../backend/session';
 import { pickPhoto, uploadPhoto } from '../backend/photos';
 import { passwordRequirements } from '../../backend/lib/core';
-import { Feedback, Input, StoredPhoto, useAction } from './components';
+import { Feedback, fetchPlace, Input, Place, StoredPhoto, useAction } from './components';
 import { useDonorLevel } from './donationLevel';
 import { ImpactPanel, OrgCover, OrgForm, OrgInfoCard, OrgSubtitle, Receipts } from './OrgProfile';
 
@@ -79,22 +79,45 @@ export function ProfilePanel() {
 function EditProfile({ onDone }: { onDone: () => void }) {
   const sh = useSharedSheet();
   const p = usePSheet();
+  const theme = useTheme();
   const { profile, user, saveProfile } = useSession();
   const ong = profile!.role === 'ong';
   const [fullName, setFullName] = useState(profile!.fullName);
   const [ongName, setOngName] = useState(ong ? profile!.name : '');
   const [phone, setPhone] = useState(profile!.phone);
   const [postalCode, setPostalCode] = useState(profile!.cep);
+  const [place, setPlace] = useState<Place | null>({ city: profile!.city, state: profile!.state, cityCode: profile!.cityCode, street: profile!.street, neighborhood: profile!.neighborhood });
+  const [searching, setSearching] = useState(false);
+  const [cepError, setCepError] = useState('');
   const action = useAction();
+  async function findCep(value: string) {
+    setSearching(true); setCepError('');
+    try { setPlace(await fetchPlace(value)); }
+    catch (error) { setCepError(error instanceof Error ? error.message : 'Não foi possível consultar o CEP.'); }
+    finally { setSearching(false); }
+  }
+  const streetLine = [place?.street, place?.neighborhood].filter(Boolean).join(' · ');
   return <View style={{ gap: 14 }}>
     <Input label={ong ? 'Nome completo do responsável' : 'Nome completo'} value={fullName} onChange={setFullName} />
     {ong && <Input label="Nome público da ONG" value={ongName} onChange={setOngName} />}
     <Input label="Telefone com DDD" numeric value={phone} onChange={value => setPhone(value.replace(/\D/g, '').slice(0, 11))} maxLength={11} />
-    <Input label="CEP" numeric value={postalCode} onChange={value => setPostalCode(value.replace(/\D/g, '').slice(0, 8))} maxLength={8} />
-    <Text style={s.muted}>Ao mudar o CEP, sua cidade e endereço são atualizados automaticamente.</Text>
+    <View style={{ gap: 8 }}>
+      <Input label="CEP" placeholder="00000000" numeric value={postalCode} maxLength={8}
+        onChange={value => { const digits = value.replace(/\D/g, '').slice(0, 8); setPostalCode(digits); setCepError(''); setPlace(digits === profile!.cep ? { city: profile!.city, state: profile!.state, cityCode: profile!.cityCode, street: profile!.street, neighborhood: profile!.neighborhood } : null); if (digits.length === 8 && digits !== profile!.cep) void findCep(digits); }}
+        right={searching ? <ActivityIndicator style={{ paddingHorizontal: 14 }} color={theme.primary} /> : null} />
+      {!!place && <View style={[p.location, { backgroundColor: theme.mint }]} accessibilityLabel={`Localização: ${streetLine ? `${streetLine}, ` : ''}${place.city} / ${place.state}`}>
+        <MaterialCommunityIcons name="map-marker-outline" size={20} color={theme.primary} />
+        <View style={{ flex: 1 }}>
+          <Text style={[s.label, { color: theme.primary }]}>{place.city} / {place.state}</Text>
+          {!!streetLine && <Text style={s.muted} numberOfLines={2}>{streetLine}</Text>}
+        </View>
+      </View>}
+      {!!cepError && <Text style={p.error}>{cepError}</Text>}
+    </View>
     <View style={{ gap: 6 }}><Text style={s.label}>E-mail</Text><Text style={[sh.input, { color: colors.muted }]}>{user!.email}</Text></View>
     <Feedback message={action.message} />
-    <View style={p.actions}><Button disabled={action.busy} title={action.busy ? 'Salvando…' : 'Atualizar perfil'} onPress={() => void action.run(async () => {
+    <View style={p.actions}><Button disabled={action.busy || searching} title={action.busy ? 'Salvando…' : 'Atualizar perfil'} onPress={() => void action.run(async () => {
+      if (!place) throw Error('Informe um CEP válido para confirmar sua localização.');
       await saveProfile({ role: profile!.role, fullName, ongName, phone, cep: postalCode });
       onDone();
     })} /></View>
@@ -187,4 +210,6 @@ const usePSheet = themedStyles(t => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: colors.border, minHeight: 56 },
   expanded: { paddingVertical: 14, gap: 12 },
   actions: { width: '100%', maxWidth: 280, alignSelf: 'center', marginTop: 8 },
+  location: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12 },
+  error: { color: '#B3261E', fontWeight: '600', paddingLeft: 4 },
 }));
