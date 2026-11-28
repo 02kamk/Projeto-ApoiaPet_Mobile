@@ -3,7 +3,7 @@ import { ActivityIndicator, ImageStyle, Pressable, StyleProp, StyleSheet, Text, 
 import { errorMessage } from '../backend/firebase';
 import { Image as CachedImage } from 'expo-image';
 import { PhotoSource, photoSource } from '../backend/photos';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { colors, styles as s, useSharedSheet, useTheme } from '../ui';
 type InputProps = { label: string; value: string; onChange: (value: string) => void; password?: boolean; email?: boolean; numeric?: boolean; multiline?: boolean; maxLength?: number; pill?: boolean; placeholder?: string; right?: React.ReactNode };
 export function Input({ label, value, onChange, password = false, email = false, numeric = false, multiline = false, maxLength = 120, pill = false, placeholder, right }: InputProps) {

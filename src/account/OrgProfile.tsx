@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { doc, onSnapshot } from 'firebase/firestore';
 import type { OrgInfo } from '../../backend/lib/core';
 import { cnpj as validCnpj } from '../../backend/lib/core';

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Image, Modal, Platform, Pressable, ScrollView, StyleProp, StyleSheet, Switch, Text, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { router } from 'expo-router';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge, Button, colors, LinkButton, Segment, styles as s, themedStyles, useTheme, useSharedSheet } from '../ui';
 import { Listing, petStatus, useRecords } from '../backend/data';
