@@ -107,18 +107,26 @@ export const submitApplication = async (uid, data) => {
   if (!Array.isArray(photoPaths) || photoPaths.length > 6) throw new UserError('Adicione no máximo 6 fotos do ambiente.');
   if (new Set(photoPaths).size !== photoPaths.length) throw new UserError('Selecione fotos diferentes.');
   await Promise.all(photoPaths.map(path => validatePhoto(path, `homes/${uid}/${id}/`)));
+  let replaced = [];
   await db.runTransaction(async transaction => {
     const petRef = db.doc(`pets/${petId}`);
     const applicationRef = db.doc(`applications/${id}`);
     const [petDoc, existing] = await Promise.all([transaction.get(petRef), transaction.get(applicationRef)]);
     const pet = petDoc.data();
     if (!pet || pet.status !== 'available') throw new UserError('Este animal não está disponível para novas candidaturas.');
-    if (existing.exists) throw new UserError('Você já enviou uma candidatura para este animal. Consulte seu histórico.');
+    const previous = existing.exists ? existing.data() : null;
+    // Uma candidatura cancelada pode ser enviada de novo; as demais continuam bloqueadas.
+    if (previous && previous.status !== 'cancelled') throw new UserError('Você já enviou uma candidatura para este animal. Consulte seu histórico.');
     const now = new Date().toISOString();
-    transaction.create(applicationRef, { petId, petName: pet.name, ongId: pet.ongId, ongName: pet.ongName, applicantId: uid,
+    const entry = { at: now, message: previous ? 'Nova candidatura enviada para análise humana.' : 'Candidatura enviada para análise humana.', actorId: uid };
+    const record = { petId, petName: pet.name, ongId: pet.ongId, ongName: pet.ongName, applicantId: uid,
       applicantName: profile.fullName, phone: profile.phone, city: profile.city, state: profile.state,
-      answers, photoPaths, consentAt: now, status: 'sent', createdAt: now, updatedAt: now, pickupAt: null, pickupPlace: '', history: [{ at: now, message: 'Candidatura enviada para análise humana.', actorId: uid }] });
+      answers, photoPaths, consentAt: now, status: 'sent', createdAt: now, updatedAt: now, pickupAt: null, pickupPlace: '', history: [...(previous?.history ?? []), entry] };
+    if (previous) transaction.set(applicationRef, record);
+    else transaction.create(applicationRef, record);
+    replaced = (previous?.photoPaths ?? []).filter(path => !photoPaths.includes(path));
   });
+  await Promise.all(replaced.map(path => blob.remove(path).catch(() => {})));
   return { id };
 };
 export const changeApplication = async (uid, data) => {
