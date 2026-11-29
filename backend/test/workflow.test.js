@@ -99,6 +99,17 @@ test('desistência libera animal; doação de teste é aprovada automaticamente'
   await invoke('changeApplication', 'donor-1', { id: application.id, action: 'cancel' });
   assert.equal(records.get(`pets/${pet.id}`).status, 'available');
   assert.equal(records.get(`pets/${pet.id}`).activeApplicationId, null);
+  // Depois de cancelar, o adotante pode se candidatar de novo; o histórico anterior é mantido.
+  const resubmitted = await invoke('submitApplication', 'donor-1', { ...answers, consent: true });
+  assert.equal(resubmitted.id, application.id);
+  const reopened = records.get(`applications/${application.id}`);
+  assert.equal(reopened.status, 'sent');
+  assert.equal(reopened.pickupAt, null);
+  assert.match(reopened.history.at(-1).message, /Nova candidatura/);
+  assert.ok(reopened.history.some(item => /cancelada/.test(item.message)));
+  // Uma candidatura ainda ativa não pode ser duplicada.
+  await assert.rejects(invoke('submitApplication', 'donor-1', { ...answers, consent: true }), /já enviou/);
+  await invoke('changeApplication', 'donor-1', { id: application.id, action: 'cancel' });
   const data = { ongId: 'ong-1', amountCents: 2550, mode: 'test', requestId: 'unique-request-id-123' };
   const donation = await invoke('createDonation', 'donor-1', data);
   const again = await invoke('createDonation', 'donor-1', data);

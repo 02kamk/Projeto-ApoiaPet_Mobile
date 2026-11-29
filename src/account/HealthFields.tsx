@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Health, testOptions, testResults, vaccineOptions } from '../../backend/lib/health';
 import { colors, styles as s, themedStyles, useTheme } from '../ui';
 import { Input } from './components';

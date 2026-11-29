@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { call, useSession } from '../backend/session';
 import { Application, Listing, petStatus, useRecords } from '../backend/data';
 import { colors, themedStyles, useTheme } from '../ui';

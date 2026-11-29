@@ -6,7 +6,7 @@ import { uniqueId } from '../backend/photos';
 import { usingEmulators } from '../backend/firebase';
 import { Button, Card, colors, styles as s, themedStyles, useTheme } from '../ui';
 import { Feedback, Input, Place, proximity, StoredPhoto, useAction } from './components';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { DonationRing } from './DonationRing';
 import { OngPublicProfile } from './OngPublicProfile';
 import { useLocalSearchParams } from 'expo-router';
