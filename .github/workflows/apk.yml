@@ -1,0 +1,70 @@
+# Gera o APK de testes direto no GitHub (sem a fila do EAS) e publica na release "apk-latest".
+# Link fixo para download:
+#   https://github.com/02kamk/Projeto-ApoiaPet_Mobile/releases/download/apk-latest/ApoiaPet.apk
+# O APK é assinado com a chave de debug: para instalar por cima de um APK do EAS, desinstale o antigo antes.
+name: APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'backend/**'
+      - 'docs/**'
+      - 'web/**'
+      - '**/*.md'
+  workflow_dispatch:
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - run: npm ci
+
+      # Mesmos valores públicos EXPO_PUBLIC_* do perfil "preview" do eas.json.
+      - name: Carregar configuração pública do app
+        run: node -e "const env = require('./eas.json').build.preview.env; for (const [k, v] of Object.entries(env)) console.log(k + '=' + v)" >> "$GITHUB_ENV"
+
+      - name: Gerar projeto Android
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Compilar APK
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+
+      - name: Publicar na release apk-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk ApoiaPet.apk
+          NOTES="APK de testes gerado a partir do commit ${GITHUB_SHA::7} em $(date -u '+%d/%m/%Y %H:%M') UTC."
+          if gh release view apk-latest >/dev/null 2>&1; then
+            gh release upload apk-latest ApoiaPet.apk --clobber
+            gh release edit apk-latest --notes "$NOTES" --target "$GITHUB_SHA"
+          else
+            gh release create apk-latest ApoiaPet.apk --title "APK de testes" --notes "$NOTES" --target "$GITHUB_SHA" --prerelease
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ApoiaPet-apk
+          path: ApoiaPet.apk
